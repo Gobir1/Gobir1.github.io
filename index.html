@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naira ⇄ Rupee Converter</title>
+<meta name="claude:search" content="A simple currency converter between Nigerian Naira and Pakistani Rupee. You type the rate and the amount, choose a direction, and see the result after an example 1% fee.">
+<style>
+:root{box-sizing:border-box;--bg:#eef5f1;--card:#fff;--ink:#10271e;--main:#00704a;--on:#fff;--line:#a9c4b8;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1d17;--card:#152a22;--ink:#e6f2ec;--main:#4fc596;--on:#062016;--line:#355a4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1d17;--card:#152a22;--ink:#e6f2ec;--main:#4fc596;--on:#062016;--line:#355a4a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:26rem;margin:0 auto;padding:24px 16px}
+h1{font-size:1.6rem;margin:0 0 16px}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input,select,button{width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{margin-top:18px;background:var(--main);color:var(--on);border:0;font-weight:700;cursor:pointer}
+output{display:block;margin-top:20px;font-size:1.8rem;font-weight:700;color:var(--main);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Naira ⇄ Rupee Converter</h1>
+<form id="f" novalidate>
+<label for="rate">Today’s rate (PKR for 1 NGN)</label>
+<input id="rate" type="number" step="any" min="0" inputmode="decimal">
+<label for="dir">Direction</label>
+<select id="dir"><option value="1">NGN to PKR</option><option value="2">PKR to NGN</option></select>
+<label for="amount">Amount</label>
+<input id="amount" type="number" step="any" min="0" inputmode="decimal">
+<button type="submit">Convert</button>
+</form>
+<output id="out" aria-live="polite"></output>
+<p id="status">Getting the latest rate…</p>
+<p><a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a></p>
+<p>Includes an example 1% fee. This page only calculates; it does not send money.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+try{$("rate").value=localStorage.getItem("rate")||""}catch(e){}
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  const rate=Number($("rate").value), amount=Number($("amount").value), fee=0.01;
+  if(!(rate>0) || $("amount").value==="" || !(amount>=0)){
+    $("out").textContent="Enter a rate above 0 and an amount.";
+    return;
+  }
+  const toPKR=$("dir").value==="1";
+  const result=(toPKR?amount*rate:amount/rate)*(1-fee);
+  $("out").textContent=result.toLocaleString("en-US",{maximumFractionDigits:2})+(toPKR?" PKR":" NGN");
+  try{localStorage.setItem("rate",rate)}catch(e){}
+});
+fetch("https://open.er-api.com/v6/latest/NGN")
+  .then(r=>r.json())
+  .then(d=>{
+    if(d.result!=="success" || !d.rates.PKR) throw new Error("no rate");
+    $("rate").value=d.rates.PKR;
+    $("status").textContent="Rate updated: "+d.time_last_update_utc;
+  })
+  .catch(()=>{$("status").textContent="Could not get the rate. Please type it yourself.";});
+</script>
+</body>
+</html>
