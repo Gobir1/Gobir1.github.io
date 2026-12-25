@@ -29,26 +29,34 @@ output{display:block;margin-top:20px;font-size:1.8rem;font-weight:700;color:var(
 <select id="dir"><option value="1">NGN to PKR</option><option value="2">PKR to NGN</option></select>
 <label for="amount">Amount</label>
 <input id="amount" type="number" step="any" min="0" inputmode="decimal">
+<label for="fee">Fee (%)</label>
+<input id="fee" type="number" step="any" min="0" max="100" inputmode="decimal" value="1">
 <button type="submit">Convert</button>
 </form>
 <output id="out" aria-live="polite"></output>
+<p id="feeinfo"></p>
 <p id="status">Getting the latest rate…</p>
 <p><a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a></p>
-<p>Includes an example 1% fee. This page only calculates; it does not send money.</p>
+<p>This page only calculates; it does not send money.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 try{$("rate").value=localStorage.getItem("rate")||""}catch(e){}
 $("f").addEventListener("submit",e=>{
   e.preventDefault();
-  const rate=Number($("rate").value), amount=Number($("amount").value), fee=0.01;
-  if(!(rate>0) || $("amount").value==="" || !(amount>=0)){
-    $("out").textContent="Enter a rate above 0 and an amount.";
+  const rate=Number($("rate").value), amount=Number($("amount").value), fee=Number($("fee").value)/100;
+  if(!(rate>0) || $("amount").value==="" || !(amount>=0) || $("fee").value==="" || !(fee>=0 && fee<=1)){
+    $("feeinfo").textContent="";
+    $("out").textContent="Enter a rate above 0, an amount, and a fee from 0 to 100.";
     return;
   }
   const toPKR=$("dir").value==="1";
-  const result=(toPKR?amount*rate:amount/rate)*(1-fee);
-  $("out").textContent=result.toLocaleString("en-US",{maximumFractionDigits:2})+(toPKR?" PKR":" NGN");
+  const before=toPKR?amount*rate:amount/rate;
+  const result=before*(1-fee);
+  const fmt=n=>n.toLocaleString("en-US",{maximumFractionDigits:2});
+  const cur=toPKR?" PKR":" NGN";
+  $("out").textContent=fmt(result)+cur;
+  $("feeinfo").textContent="Fee taken: "+fmt(before-result)+cur;
   try{localStorage.setItem("rate",rate)}catch(e){}
 });
 fetch("https://open.er-api.com/v6/latest/NGN")
