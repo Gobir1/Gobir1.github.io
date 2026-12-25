@@ -27,6 +27,7 @@ output{display:block;margin-top:20px;font-size:1.8rem;font-weight:700;color:var(
 <input id="rate" type="number" step="any" min="0" inputmode="decimal">
 <label for="dir">Direction</label>
 <select id="dir"><option value="1">NGN to PKR</option><option value="2">PKR to NGN</option></select>
+<button type="button" id="swap">⇅ Swap direction</button>
 <label for="amount">Amount</label>
 <input id="amount" type="number" step="any" min="0" inputmode="decimal">
 <label for="fee">Fee (%)</label>
@@ -42,6 +43,11 @@ output{display:block;margin-top:20px;font-size:1.8rem;font-weight:700;color:var(
 <script>
 const $=id=>document.getElementById(id);
 try{$("rate").value=localStorage.getItem("rate")||""}catch(e){}
+$("swap").addEventListener("click",()=>{
+  $("dir").value=$("dir").value==="1"?"2":"1";
+  if($("amount").value!=="") $("f").requestSubmit();
+});
+$("dir").addEventListener("change",()=>{$("out").textContent="";$("feeinfo").textContent="";});
 $("f").addEventListener("submit",e=>{
   e.preventDefault();
   const rate=Number($("rate").value), amount=Number($("amount").value), fee=Number($("fee").value)/100;
